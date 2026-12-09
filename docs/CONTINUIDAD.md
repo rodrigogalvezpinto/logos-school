@@ -45,6 +45,12 @@ El dueño decidió continuar el proyecto con Devin. Resumen del estado en que se
   4. Las explicaciones de la pauta deben compartir palabras con la clave (control C.4c), o pytest las marca como genéricas.
   5. Después de cambiar el frontend hay que recompilar la web de pruebas (`scripts/qa/levantar_spa.sh`).
 
+> **2026-12-09 — Resultado inmediato al terminar la práctica libre.** Antes, al entregar la práctica
+> el alumno solo veía «Practica completada» y no tenía forma de saber cómo le fue. Ahora ve al instante
+> cuántas acertó (puntaje y porcentaje), qué preguntas ya domina, cuáles debe repasar y el detalle de
+> cada respuesta con su explicación. El resumen se calcula en el navegador porque la práctica libre no
+> crea un intento en el backend. Pruebas: 153/153 en Vitest.
+
 ## 1. Qué es el proyecto
 
 Plataforma web de estudio para niños, niñas y adolescentes que rinden los **Exámenes Libres de

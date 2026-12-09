@@ -192,6 +192,38 @@ describe('EvaluacionRunner - UX y Autoevaluación', () => {
     runner.responder(103, 'verdadero');
     expect(runner.esCorrectaEnAutoevaluacion(mockPreguntas[2])).toBe(true);
   });
+  it('muestra el resumen automático al terminar la práctica libre', () => {
+    const fixture = TestBed.createComponent(EvaluacionRunner);
+    fixture.componentRef.setInput('preguntas', mockPreguntas);
+    fixture.componentRef.setInput('modo', 'autoevaluacion');
+    const componente = fixture.componentInstance;
+    componente.empezar();
+    componente.responder(101, '4'); // correcta
+    componente.responder(102, 'Una parte de un todo'); // abierta: sin corrección automática
+    componente.responder(103, 'Falso'); // incorrecta
+    componente.confirmarEnvio();
+    fixture.detectChanges();
+
+    expect(componente.puntajeFinal()).toBe(1);
+    expect(componente.totalAutocorregible()).toBe(2);
+    expect(componente.porcentajeAcierto()).toBe(50);
+    expect(componente.detalle().length).toBe(3);
+    expect(componente.detalle()[2].es_correcta).toBe(false);
+
+    const nota = fixture.nativeElement.querySelector('.resultado__nota').textContent;
+    expect(nota).toContain('1 de 2');
+    expect(nota).toContain('50 %');
+
+    const resumen = fixture.nativeElement.querySelector('.resumen-practica');
+    expect(resumen.textContent).toContain('Lo que ya dominas (1)');
+    expect(resumen.textContent).toContain('Para repasar (1)');
+    expect(resumen.textContent).toContain('Pregunta 3');
+    expect(resumen.textContent).toContain('El número 7 es primo');
+
+    const filas = fixture.nativeElement.querySelectorAll('.resultado__detalle tbody tr:not(.resultado__revision-detalle)');
+    expect(filas.length).toBe(3);
+  });
+
   describe('varias_correctas (decisión 2026-11-06)', () => {
     const varias: PreguntaRunner = {
       id: 201,

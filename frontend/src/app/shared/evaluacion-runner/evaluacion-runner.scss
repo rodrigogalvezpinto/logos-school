@@ -381,6 +381,53 @@
   color: var(--texto-secundario);
   margin-bottom: 1.5rem;
 }
+.resultado__porcentaje {
+  display: block;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--texto-secundario);
+}
+
+.resumen-practica {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+  margin: 1.25rem 0 1.5rem;
+  text-align: left;
+}
+.resumen-practica__bloque {
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+  }
+  p, ul {
+    margin: 0;
+    color: var(--texto-secundario);
+    font-size: 0.9rem;
+  }
+  ul {
+    padding-left: 1.1rem;
+  }
+  li + li {
+    margin-top: 0.35rem;
+  }
+}
+.resumen-practica__bloque--ok {
+  border-color: var(--color-exito-texto);
+  background: var(--color-exito-suave);
+
+  h3 { color: var(--color-exito-texto); }
+}
+.resumen-practica__bloque--mal {
+  border-color: var(--color-error-texto);
+  background: var(--color-error-suave);
+
+  h3 { color: var(--color-error-texto); }
+}
 
 .resultado__detalle {
   width: 100%;

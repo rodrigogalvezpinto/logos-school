@@ -276,11 +276,40 @@ export interface PreguntaRunner {
             <span class="resultado__alcance-nota">{{ todasAutocorregibles() ? 'Nota:' : 'Nota de preguntas autocorregibles:' }}</span> {{ notaFinal() }}
           </p>
           <p class="resultado__puntaje">{{ puntajeFinal() }} de {{ totalAutocorregible() }} correctas{{ todasAutocorregibles() ? '' : ' (autocorregibles)' }}</p>
+        } @else {
+          <p class="resultado__nota">
+            <span class="resultado__alcance-nota">{{ todasAutocorregibles() ? 'Acertaste:' : 'Acertaste en las autocorregibles:' }}</span>
+            {{ puntajeFinal() }} de {{ totalAutocorregible() }}
+            <span class="resultado__porcentaje">({{ porcentajeAcierto() }} %)</span>
+          </p>
+
+          <div class="resumen-practica">
+            <div class="resumen-practica__bloque resumen-practica__bloque--ok">
+              <h3>✓ Lo que ya dominas ({{ aciertos().length }})</h3>
+              @if (aciertos().length) {
+                <p>Preguntas {{ numerosTexto(aciertos()) }}.</p>
+              } @else {
+                <p>Todavía no acertaste ninguna. ¡Sigue practicando!</p>
+              }
+            </div>
+            <div class="resumen-practica__bloque resumen-practica__bloque--mal">
+              <h3>✗ Para repasar ({{ fallos().length }})</h3>
+              @if (fallos().length) {
+                <ul>
+                  @for (f of fallos(); track f.numero) {
+                    <li><strong>Pregunta {{ f.numero }}:</strong> {{ f.resumen }}</li>
+                  }
+                </ul>
+              } @else {
+                <p>¡Todo correcto! No te quedó nada pendiente.</p>
+              }
+            </div>
+          </div>
         }
         <h2>Revisa tu resultado</h2>
         <p>
           @if (modo === 'autoevaluacion') {
-            Practica completada. Puedes repetirla cuando quieras.
+            Revisa abajo tus respuestas y la explicación de cada pregunta. Puedes repetir la práctica cuando quieras.
           } @else if (notaFinal() !== null && notaFinal()! < 4) {
             Todavía no — revisa el detalle de abajo para ver justo qué te faltó, y vuelve a intentarlo cuando quieras.
           } @else {
@@ -398,6 +427,18 @@ export class EvaluacionRunner implements OnInit {
   notaFinal = signal<number | null>(null);
   detalle = signal<DetallePregunta[]>([]);
   revisionAbierta = signal<number | null>(null);
+  porcentajeAcierto = computed(() => {
+    const total = this.totalAutocorregible();
+    const puntaje = this.puntajeFinal();
+    return total > 0 && puntaje !== null ? Math.round((puntaje * 100) / total) : 0;
+  });
+  aciertos = computed(() => this.numerosDe(true));
+  fallos = computed(() =>
+    this.detalle()
+      .map((d, i) => ({ numero: i + 1, es_correcta: d.es_correcta, resumen: this.resumenEnunciado(d.enunciado) }))
+      .filter((f) => f.es_correcta === false)
+      .map(({ numero, resumen }) => ({ numero, resumen })),
+  );
   mostrandoFormularioError = signal<number | null>(null);
   comentarioError = signal('');
   preguntasReportadas = signal<Set<number>>(new Set());
@@ -447,6 +488,27 @@ export class EvaluacionRunner implements OnInit {
 
   get preguntaActual(): PreguntaRunner {
     return this.preguntas[this.indiceActual()];
+  }
+
+  /** Números de pregunta (1-based) que quedaron correctas o incorrectas en la práctica. */
+  private numerosDe(correcta: boolean): number[] {
+    return this.detalle()
+      .map((d, i) => (d.es_correcta === correcta ? i + 1 : null))
+      .filter((n): n is number => n !== null);
+  }
+
+  numerosTexto(numeros: number[]): string {
+    return numeros.join(', ');
+  }
+
+  /** Enunciado resumido para la lista de «Para repasar»: sin marcadores visuales ni Markdown. */
+  resumenEnunciado(md: string): string {
+    const texto = (md || '')
+      .replace(/::[^:\n]+::/g, ' ')
+      .replace(/[*_`#>|]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return texto.length > 90 ? `${texto.slice(0, 90).trimEnd()}…` : texto;
   }
 
   totalAutocorregible(): number {
@@ -650,6 +712,24 @@ export class EvaluacionRunner implements OnInit {
         this.cargarDetalle();
       }));
     } else {
+      // En la práctica libre no hay intento en el backend: el resumen se calcula aquí,
+      // con las mismas preguntas y claves que el alumno acaba de ver.
+      const correctas = this.preguntas
+        .filter((p) => this.esAutocorregible(p.tipo))
+        .filter((p) => this.esCorrectaEnAutoevaluacion(p)).length;
+      this.puntajeFinal.set(correctas);
+      this.detalle.set(
+        this.preguntas.map((p) => ({
+          pregunta_id: p.id,
+          enunciado: p.enunciado,
+          tipo: p.tipo,
+          opciones: p.opciones,
+          respuesta_alumno: this.respuestas()[p.id] ?? '',
+          respuesta_correcta: p.respuesta_correcta ?? null,
+          es_correcta: this.esAutocorregible(p.tipo) ? this.esCorrectaEnAutoevaluacion(p) : null,
+          retroalimentacion: p.retroalimentacion,
+        })),
+      );
       this.enviada.set(true);
     }
   }
